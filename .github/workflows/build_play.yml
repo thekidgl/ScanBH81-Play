@@ -1,0 +1,51 @@
+name: Build ScanBH81 Android (APK & AAB)
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle (Không cần gradle-wrapper.jar)
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+
+      - name: Build Debug APK (Cài test trên điện thoại)
+        env:
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+        run: gradle assembleDebug --stacktrace
+
+      - name: Build Release AAB (Đẩy lên CH Play)
+        env:
+          MAPS_API_KEY: ${{ secrets.MAPS_API_KEY }}
+          ADMOB_APP_ID: ${{ secrets.ADMOB_APP_ID }}
+          ADMOB_BANNER_ID: ${{ secrets.ADMOB_BANNER_ID }}
+        run: gradle bundleRelease --stacktrace
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScanBH81-Debug-APK
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Upload Release AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: ScanBH81-Play-AAB
+          path: app/build/outputs/bundle/release/*.aab
